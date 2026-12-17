@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>Workspace — Khata-Sahayak</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/khata.css}">
+</head>
+<body>
+    <!-- Top Bar -->
+    <header class="ks-navbar">
+        <div class="ks-nav-inner">
+            <a th:href="@{/}" class="ks-brand">
+                <svg viewBox="0 0 48 48" width="36" height="36" fill="none" aria-hidden="true">
+                    <path d="M6 12C12 10 19 11 24 14C29 11 36 10 42 12V36C36 34 29 35 24 38C19 35 12 34 6 36V12Z" fill="#0B4628"/>
+                    <path d="M9 14.5C14 13 19.5 13.8 23.5 16.5V35C19.5 32.5 14 31.8 9 33V14.5Z" fill="#FFFFFF"/>
+                    <path d="M39 14.5C34 13 28.5 13.8 24.5 16.5V35C28.5 32.5 34 31.8 39 33V14.5Z" fill="#FFFFFF"/>
+                </svg>
+                <div>
+                    <span class="ks-brand-title">Khata-Sahayak</span>
+                    <span class="ks-brand-sub" th:text="${profile.businessName}">Business Workspace</span>
+                </div>
+            </a>
+
+            <div style="display:flex;align-items:center;gap:10px;">
+                <a th:if="${isAdmin}" th:href="@{/admin/login-history}" class="ks-btn ks-btn-outline ks-btn-sm">Admin Audit</a>
+
+                <select id="globalLangSelect" onchange="updateLanguage(this.value)" class="ks-select" style="width:auto;padding:7px 12px;font-size:13px;font-weight:600;">
+                    <option value="en" th:selected="${lang == 'en'}">English (EN)</option>
+                    <option value="kn" th:selected="${lang == 'kn'}">ಕನ್ನಡ (KN)</option>
+                    <option value="hi" th:selected="${lang == 'hi'}">हिन्दी (HI)</option>
+                </select>
+
+                <form method="post" th:action="@{/logout}" style="margin:0;">
+                    <button type="submit" class="ks-btn ks-btn-outline ks-btn-sm">Sign Out</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <div class="ks-workspace-shell">
+        <!-- Left Sidebar -->
+        <aside class="ks-sidebar">
+            <div style="padding:12px;background:#F4F8F2;border:1px solid #DCE6D8;border-radius:12px;margin-bottom:14px;">
+                <div style="font-weight:700;font-size:14px;color:#14221B;" th:text="${profile.businessName}">Business</div>
+                <div style="font-size:12px;color:#55635B;" th:text="${profile.ownerName + ' · ' + profile.location}">Owner</div>
+                <div style="font-size:11px;color:#0B4628;font-weight:600;margin-top:4px;" th:text="${user.email}">email</div>
+            </div>
+
+            <a th:href="@{/dashboard(tab='overview')}" th:classappend="${activeTab == 'overview'} ? 'active'" class="ks-sidebar-btn">1. Overview &amp; Journey</a>
+            <a th:href="@{/dashboard(tab='khata')}" th:classappend="${activeTab == 'khata'} ? 'active'" class="ks-sidebar-btn">2. Smart Khata OCR</a>
+            <a th:href="@{/dashboard(tab='voice')}" th:classappend="${activeTab == 'voice'} ? 'active'" class="ks-sidebar-btn">3. Voice Assistant</a>
+            <a th:href="@{/dashboard(tab='analysis')}" th:classappend="${activeTab == 'analysis'} ? 'active'" class="ks-sidebar-btn">4. Finances &amp; Recovery</a>
+            <a th:href="@{/dashboard(tab='readiness')}" th:classappend="${activeTab == 'readiness'} ? 'active'" class="ks-sidebar-btn">5. Readiness &amp; Fairness</a>
+            <a th:href="@{/dashboard(tab='schemes')}" th:classappend="${activeTab == 'schemes'} ? 'active'" class="ks-sidebar-btn">6. Government Schemes</a>
+            <a th:href="@{/dashboard(tab='gap-closer')}" th:classappend="${activeTab == 'gap-closer'} ? 'active'" class="ks-sidebar-btn">7. Gap-Closer Agent</a>
+
+            <div style="margin:10px 0;border-top:1px solid #E5EAE2;"></div>
+
+            <a th:href="@{/dashboard(tab='ledger')}" th:classappend="${activeTab == 'ledger'} ? 'active'" class="ks-sidebar-btn">Digital Financial Ledger</a>
+            <a th:href="@{/dashboard(tab='loan-pack')}" th:classappend="${activeTab == 'loan-pack'} ? 'active'" class="ks-sidebar-btn">Loan Application Pack</a>
+            <a th:if="${isAdmin}" th:href="@{/admin/login-history}" class="ks-sidebar-btn">Admin Login History</a>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main style="min-width:0;">
+            <div th:if="${successMessage}" class="ks-alert ks-alert-success" th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}" class="ks-alert ks-alert-error" th:text="${errorMessage}"></div>
+            <div id="globalToastBanner" class="ks-alert ks-alert-success" style="display:none;"></div>
+            <div th:if="${!geminiConfigured}" class="ks-alert ks-alert-warn">
+                <strong>GEMINI_API_KEY not detected:</strong> Set the <code>GEMINI_API_KEY</code> environment variable to enable live Gemini Multimodal OCR, Voice Assistant, and Rejection Letter AI diagnosis. All other MySQL workflows, deterministic scoring, and OpenPDF export work normally.
+            </div>
+
+            <!-- 1. OVERVIEW & JOURNEY -->
+            <section th:if="${activeTab == 'overview'}" style="display:grid;gap:20px;">
+                <div class="ks-kpi-grid">
+                    <div class="ks-card">
+                        <div style="font-size:12px;color:#55635B;">Net Profit / Cash Flow</div>
+                        <div class="font-mono" style="font-size:24px;font-weight:700;color:#0B4628;margin-top:4px;" th:text="${@currencyFormatter.formatInr(summary.netCashFlow)}">₹0</div>
+                        <a th:href="@{/dashboard(tab='ledger')}" style="font-size:12px;color:#0B4628;font-weight:600;" th:text="${#lists.size(ledger) + ' ledger entries →'}">0 records</a>
+                    </div>
+                    <div class="ks-card">
+                        <div style="font-size:12px;color:#55635B;">Loan Readiness</div>
+                        <div class="font-mono" style="font-size:24px;font-weight:700;margin-top:4px;" th:text="${readiness.score + '%'}">0%</div>
+                        <div style="font-size:12px;color:#166534;font-weight:600;margin-top:4px;" th:text="${readiness.tier}">Tier</div>
+                    </div>
+                    <div class="ks-card">
+                        <div style="font-size:12px;color:#55635B;">Pending Receivables</div>
+                        <div class="font-mono" style="font-size:24px;font-weight:700;color:#B45309;margin-top:4px;" th:text="${@currencyFormatter.formatInr(summary.totalPending)}">₹0</div>
+                        <a th:href="@{/dashboard(tab='analysis')}" style="font-size:12px;color:#0B4628;font-weight:600;">Recover Payments →</a>
+                    </div>
+                    <div class="ks-card">
+                        <div style="font-size:12px;color:#55635B;">Document Checklist</div>
+                        <div class="font-mono" style="font-size:24px;font-weight:700;margin-top:4px;" th:text="${uploadedDocCount + ' / ' + #lists.size(docs)}">0 / 5</div>
+                        <a th:href="@{/dashboard(tab='gap-closer')}" style="font-size:12px;color:#0B4628;font-weight:600;">Close Missing Gaps →</a>
+                    </div>
+                </div>
+
+                <div class="ks-grid-2">
+                    <div class="ks-card">
+                        <h2 style="margin:0 0 12px;font-size:18px;">Business Owner Profile</h2>
+                        <form method="post" th:action="@{/profile/update}" style="display:grid;gap:12px;">
+                            <div class="ks-grid-2">
+                                <div>
+                                    <label style="font-size:12px;font-weight:600;">Owner Name</label>
+                                    <input type="text" name="ownerName" th:value="${profile.ownerName}" required class="ks-input">
+                                </div>
+                                <div>
+                                    <label style="font-size:12px;font-weight:600;">Business Name</label>
+                                    <input type="text" name="businessName" th:value="${profile.businessName}" required class="ks-input">
+                                </div>
+                            </div>
+                            <div class="ks-grid-2">
+                                <div>
+                                    <label style="font-size:12px;font-weight:600;">Business Type</label>
+                                    <input type="text" name="businessType" th:value="${profile.businessType}" required class="ks-input">
+                                </div>
+                                <div>
+                                    <label style="font-size:12px;font-weight:600;">Location</label>
+                                    <input type="text" name="location" th:value="${profile.location}" required class="ks-input">
+                                </div>
+                            </div>
+                            <div class="ks-grid-2">
+                                <div>
+                                    <label style="font-size:12px;font-weight:600;">Years Operating</label>
+                                    <input type="number" name="yearsOperating" th:value="${profile.yearsOperating}" min="0" required class="ks-input">
+                                </div>
+                                <div>
+                                    <label style="font-size:12px;font-weight:600;">Requested Loan (₹)</label>
+                                    <input type="number" name="requestedAmount" th:value="${profile.requestedAmount}" min="10000" required class="ks-input">
+                                </div>
+                            </div>
+                            <div class="ks-grid-2">
+                                <div>
+                                    <label style="font-size:12px;font-weight:600;">Avg Monthly Income (₹)</label>
+                                    <input type="number" name="monthlyAvgIncome" th:value="${profile.monthlyAvgIncome}" min="0" required class="ks-input">
+                                </div>
+                                <div>
+                                    <label style="font-size:12px;font-weight:600;">Avg Monthly Expense (₹)</label>
+                                    <input type="number" name="monthlyAvgExpense" th:value="${profile.monthlyAvgExpense}" min="0" required class="ks-input">
+                                </div>
+                            </div>
+                            <div class="ks-grid-2">
+                                <div>
+                                    <label style="font-size:12px;font-weight:600;">Existing Monthly EMI (₹)</label>
+                                    <input type="number" name="existingLoansMonthlyEmi" th:value="${profile.existingLoansMonthlyEmi}" min="0" required class="ks-input">
+                                </div>
+                                <div>
+                                    <label style="font-size:12px;font-weight:600;">Ownership Profile</label>
+                                    <select name="genderCategory" class="ks-select">
+                                        <option value="Woman Entrepreneur" th:selected="${profile.genderCategory == 'Woman Entrepreneur'}">Woman Entrepreneur</option>
+                                        <option value="SHG Collective" th:selected="${profile.genderCategory == 'SHG Collective'}">SHG Collective</option>
+                                        <option value="Male Entrepreneur" th:selected="${profile.genderCategory == 'Male Entrepreneur'}">Male Entrepreneur</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label style="font-size:12px;font-weight:600;">Loan Purpose</label>
+                                <input type="text" name="loanPurpose" th:value="${profile.loanPurpose}" required class="ks-input">
+                            </div>
+                            <button type="submit" class="ks-btn ks-btn-primary">Save Profile to MySQL</button>
+                        </form>
+                    </div>
+
+                    <div style="display:grid;gap:20px;">
+                        <div class="ks-card">
+                            <h2 style="margin:0 0 10px;font-size:18px;">10-Stage Loan Journey Tracker</h2>
+                            <div style="display:grid;gap:8px;">
+                                <button th:each="title, stat : ${stageTitles}"
+                                        type="button"
+                                        th:attr="onclick='toggleJourneyStage(' + ${stat.index + 1} + ')'"
+                                        style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:10px;border:1px solid #DCE6D8;cursor:pointer;text-align:left;"
+                                        th:styleappend="${completedStages.contains(stat.index + 1)} ? 'background:#F4F8F2;font-weight:600;' : 'background:#FFFFFF;'">
+                                    <span th:text="${(stat.index + 1) + '. ' + title}">1. Stage</span>
+                                    <span th:text="${completedStages.contains(stat.index + 1)} ? '✓ Done' : 'Pending'"
+                                          th:style="${completedStages.contains(stat.index + 1)} ? 'color:#166534;font-size:12px;' : 'color:#55635B;font-size:12px;'"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="ks-card">
+                            <h2 style="margin:0 0 10px;font-size:18px;">Agent &amp; Audit Activity Log</h2>
+                            <div style="max-height:200px;overflow-y:auto;display:grid;gap:8px;">
+                                <div th:each="log : ${agentLogs}" style="padding:10px;border:1px solid #E5EAE2;border-radius:10px;background:#FAFBF8;">
+                                    <div style="display:flex;justify-content:space-between;font-size:12px;">
+                                        <strong style="color:#0B4628;" th:text="${log.agentName}">Agent</strong>
+                                        <span class="font-mono" style="color:#55635B;" th:text="${log.actionType}">ACTION</span>
+                                    </div>
+                                    <div style="font-size:12.5px;color:#35443C;margin-top:2px;" th:text="${log.actionDescription}">Action</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ks-card">
+                            <h2 style="margin:0 0 10px;font-size:17px;">Your Recent Sign-In Activity</h2>
+                            <div class="ks-table-wrap">
+                                <table class="ks-table" style="font-size:12px;">
+                                    <thead><tr><th>Date</th><th>Time</th><th>Status</th><th>Logout</th></tr></thead>
+                                    <tbody>
+                                        <tr th:each="lh : ${userLoginHistory}">
+                                            <td class="font-mono" th:text="${lh.loginDate}"></td>
+                                            <td class="font-mono" th:text="${#temporals.format(lh.loginTime, 'HH:mm:ss')}"></td>
+                                            <td th:text="${lh.loginStatus.name()}"></td>
+                                            <td class="font-mono" th:text="${lh.logoutTime != null ? #temporals.format(lh.logoutTime, 'HH:mm:ss') : 'Active'}"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. SMART KHATA OCR -->
+            <section th:if="${activeTab == 'khata'}" style="display:grid;gap:20px;">
+                <div class="ks-card">
+                    <h2 style="margin:0 0 6px;font-size:20px;">Smart Khata OCR (Handwritten Bills &amp; Notebooks)</h2>
+                    <p style="margin:0 0 16px;font-size:13.5px;color:#4E5E55;">Upload a handwritten bill or khata page (JPG, JPEG, PNG, WEBP). Images are stored on disk, extracted via Gemini Vision OCR, and editable before saving to MySQL.</p>
+
+                    <div id="ocrErrorBanner" class="ks-alert ks-alert-error" style="display:none;"></div>
+
+                    <form id="khataExtractForm" class="ks-grid-2" onsubmit="return extractKhata(event);">
+                        <div>
+                            <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:6px;">Handwritten Khata / Bill Photo (JPG, PNG, WEBP)</label>
+                            <input type="file" id="khataImageInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="ks-input" onchange="previewKhataImage(this)">
+                            <div id="khataPreviewWrap" style="display:none;margin-top:10px;padding:10px;border:1px solid #DCE6D8;border-radius:12px;background:#FAFBF8;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                                    <span id="khataPreviewName" style="font-size:12px;font-weight:600;color:#0B4628;">preview.jpg</span>
+                                    <button type="button" onclick="clearKhataImage()" class="ks-btn ks-btn-outline ks-btn-sm" style="color:#991B1B;">Remove Image</button>
+                                </div>
+                                <img id="khataPreviewImg" alt="Selected khata bill preview" style="max-height:220px;max-width:100%;border-radius:8px;display:block;">
+                            </div>
+                        </div>
+                        <div>
+                            <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:6px;">Optional Context or Informal Text Note</label>
+                            <textarea id="khataRawText" rows="5" class="ks-textarea" placeholder="Example: Bill #104, 12/11 Bridal blouse stitching Savita Rs 3800 paid. 13/11 Thread Rs 950 expense."></textarea>
+                        </div>
+                        <div style="grid-column:1 / -1;">
+                            <button type="submit" id="khataExtractBtn" class="ks-btn ks-btn-primary">Extract Structured Transactions with Gemini AI</button>
+                        </div>
+                    </form>
+
+                    <div id="ocrReviewBox" style="display:none;margin-top:20px;padding-top:16px;border-top:1px solid #E5EAE2;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+                            <div>
+                                <strong style="color:#0B4628;">Editable OCR Review Table</strong>
+                                <p id="ocrSummaryText" style="margin:2px 0 0;font-size:12.5px;color:#4E5E55;"></p>
+                            </div>
+                            <button type="button" onclick="confirmOcrEntries()" class="ks-btn ks-btn-primary ks-btn-sm">Confirm &amp; Save All to MySQL</button>
+                        </div>
+                        <div class="ks-table-wrap">
+                            <table class="ks-table" style="min-width:980px;">
+                                <thead>
+                                    <tr>
+                                        <th>Bill #</th>
+                                        <th>Date</th>
+                                        <th>Customer</th>
+                                        <th>Description</th>
+                                        <th>Qty</th>
+                                        <th>Rate (₹)</th>
+                                        <th>Total (₹)</th>
+                                        <th>Disc (₹)</th>
+                                        <th>Net (₹)</th>
+                                        <th>Category</th>
+                                        <th>Payment</th>
+                                        <th>Conf.</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ocrReviewBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Persisted OCR Extraction History -->
+                <div class="ks-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                        <h3 style="margin:0;font-size:17px;">Saved OCR Extractions (<span th:text="${#lists.size(ocrExtractions)}">0</span>)</h3>
+                        <a th:href="@{/dashboard(tab='ledger')}" class="ks-btn ks-btn-outline ks-btn-sm">Open Digital Financial Ledger →</a>
+                    </div>
+                    <div th:if="${#lists.isEmpty(ocrExtractions)}" style="font-size:13px;color:#55635B;">No OCR extractions stored yet. Upload a khata photo above to begin.</div>
+                    <div th:if="${!#lists.isEmpty(ocrExtractions)}" class="ks-table-wrap">
+                        <table class="ks-table">
+                            <thead>
+                                <tr><th>When</th><th>Bill #</th><th>Customer</th><th>Net Amount</th><th>Status</th><th>Stored Image</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="ocr : ${ocrExtractions}">
+                                    <td class="font-mono" th:text="${#temporals.format(ocr.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+                                    <td class="font-mono" th:text="${ocr.billNumber != null ? ocr.billNumber : '—'}"></td>
+                                    <td th:text="${ocr.customerName != null ? ocr.customerName : '—'}"></td>
+                                    <td class="font-mono" th:text="${ocr.netAmount != null ? @currencyFormatter.formatInr(ocr.netAmount) : '—'}"></td>
+                                    <td>
+                                        <span style="font-size:12px;font-weight:700;" th:text="${ocr.status.name()}"></span>
+                                        <div th:if="${ocr.errorMessage != null}" style="font-size:11.5px;color:#991B1B;" th:text="${ocr.errorMessage}"></div>
+                                    </td>
+                                    <td>
+                                        <a th:if="${ocr.uploadedDocument != null}" th:href="@{'/api/files/documents/' + ${ocr.uploadedDocument.id}}" target="_blank" rel="noreferrer" class="ks-btn ks-btn-outline ks-btn-sm">View Image</a>
+                                        <span th:if="${ocr.uploadedDocument == null}" style="font-size:12px;color:#55635B;">Text Only</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. VOICE ASSISTANT -->
+            <section th:if="${activeTab == 'voice'}" class="ks-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+                    <div>
+                        <h2 style="margin:0;font-size:20px;">Multilingual Voice Business Assistant</h2>
+                        <p style="margin:4px 0 0;font-size:13px;color:#4E5E55;">Speak or type in English, Kannada (ಕನ್ನಡ), or Hindi (हिन्दी). Conversations are saved in MySQL.</p>
+                    </div>
+                    <select id="voiceLang" class="ks-select" style="width:auto;">
+                        <option value="en" th:selected="${lang == 'en'}">English</option>
+                        <option value="kn" th:selected="${lang == 'kn'}">ಕನ್ನಡ (Kannada)</option>
+                        <option value="hi" th:selected="${lang == 'hi'}">हिन्दी (Hindi)</option>
+                    </select>
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+                    <button type="button" class="ks-btn ks-btn-outline ks-btn-sm" onclick="sendVoiceMessage('Ramesh owes me 4000 from last month')">"Ramesh owes me 4000 from last month"</button>
+                    <button type="button" class="ks-btn ks-btn-outline ks-btn-sm" onclick="sendVoiceMessage('Sold 6 silk blouses for 5400 today')">"Sold 6 silk blouses for 5400 today"</button>
+                    <button type="button" class="ks-btn ks-btn-outline ks-btn-sm" onclick="sendVoiceMessage('What is my monthly net profit?')">"What is my monthly net profit?"</button>
+                </div>
+
+                <div id="voiceChatStream" style="border:1px solid #E5EAE2;border-radius:12px;padding:16px;min-height:260px;max-height:420px;overflow-y:auto;background:#FAFBF8;display:grid;gap:12px;margin-bottom:14px;">
+                    <div style="padding:12px 14px;background:#EDF6EB;border:1px solid #C6DFC3;border-radius:12px;font-size:14px;">
+                        Namaste <strong th:text="${profile.ownerName}">Entrepreneur</strong>! Ask me about your income, expenses, or record a transaction by voice.
+                    </div>
+                    <th:block th:each="chat : ${chatbotHistory}">
+                        <div style="padding:10px 14px;background:#0B4628;color:#fff;border-radius:12px;justify-self:end;max-width:80%;font-size:14px;" th:text="${chat.userMessage}">User</div>
+                        <div style="padding:12px 14px;background:#EDF6EB;border:1px solid #C6DFC3;border-radius:12px;max-width:85%;font-size:14px;">
+                            <div th:text="${chat.assistantReply}">Reply</div>
+                            <div th:if="${chat.actionConfirmed}" style="margin-top:6px;font-size:11.5px;color:#166534;font-weight:700;">✓ Action Confirmed &amp; Saved</div>
+                        </div>
+                    </th:block>
+                </div>
+
+                <form onsubmit="return sendVoiceForm(event);" style="display:flex;gap:10px;">
+                    <button type="button" id="micBtn" onclick="startSpeechRecognition()" class="ks-btn ks-btn-outline">Speak</button>
+                    <input type="text" id="voiceInput" class="ks-input" placeholder="Speak or type in English, ಕನ್ನಡ, or हिन्दी...">
+                    <button type="submit" class="ks-btn ks-btn-primary">Send</button>
+                </form>
+            </section>
+
+            <!-- 4. FINANCES & RECOVERY -->
+            <section th:if="${activeTab == 'analysis'}" style="display:grid;gap:20px;">
+                <div class="ks-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <h2 style="margin:0;font-size:20px;">Finances &amp; Payment Recovery</h2>
+                        <p style="margin:4px 0 0;font-size:13px;color:#4E5E55;">Live totals computed from MySQL ledger records with persistent financial report snapshots.</p>
+                    </div>
+                    <button type="button" onclick="saveFinancialSnapshot()" class="ks-btn ks-btn-primary ks-btn-sm">Save Report Snapshot to MySQL</button>
+                </div>
+
+                <div class="ks-kpi-grid">
+                    <div class="ks-card">
+                        <div style="font-size:12px;color:#55635B;">Total Income</div>
+                        <div class="font-mono" style="font-size:24px;font-weight:700;color:#0B4628;" th:text="${@currencyFormatter.formatInr(summary.totalIncome)}">₹0</div>
+                        <div style="font-size:12px;color:#4E5E55;" th:text="${'Regularity: ' + summary.incomeRegularityScore + '%'}">0%</div>
+                    </div>
+                    <div class="ks-card">
+                        <div style="font-size:12px;color:#55635B;">Total Expenses</div>
+                        <div class="font-mono" style="font-size:24px;font-weight:700;" th:text="${@currencyFormatter.formatInr(summary.totalExpense)}">₹0</div>
+                        <div style="font-size:12px;color:#4E5E55;" th:text="${'Expense Ratio: ' + summary.expenseToIncomeRatio + '%'}">0%</div>
+                    </div>
+                    <div class="ks-card">
+                        <div style="font-size:12px;color:#55635B;">Net Profit</div>
+                        <div class="font-mono" style="font-size:24px;font-weight:700;color:#166534;" th:text="${@currencyFormatter.formatInr(summary.netCashFlow)}">₹0</div>
+                    </div>
+                    <div class="ks-card">
+                        <div style="font-size:12px;color:#55635B;">Pending Payments</div>
+                        <div class="font-mono" style="font-size:24px;font-weight:700;color:#B45309;" th:text="${@currencyFormatter.formatInr(summary.totalPending)}">₹0</div>
+                    </div>
+                </div>
+
+                <div class="ks-grid-2">
+                    <div class="ks-card">
+                        <h3 style="margin:0 0 12px;font-size:17px;">Monthly Income vs. Expense Chart</h3>
+                        <canvas id="monthlyFinanceChart" height="220"></canvas>
+                        <script th:inline="javascript">
+                            window.__MONTHLY_SERIES__ = /*[[${summary.monthlySeries}]]*/ [];
+                        </script>
+                    </div>
+
+                    <div class="ks-card">
+                        <h3 style="margin:0 0 12px;font-size:17px;">Monthly Net Profit Trend</h3>
+                        <canvas id="monthlyProfitChart" height="220"></canvas>
+                    </div>
+                </div>
+
+                <div class="ks-grid-2">
+                    <div class="ks-card">
+                        <h3 style="margin:0 0 12px;font-size:17px;">Pending Payments Ageing</h3>
+                        <div style="display:grid;gap:14px;">
+                            <div>
+                                <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
+                                    <span>0 – 15 Days</span>
+                                    <strong class="font-mono" th:text="${@currencyFormatter.formatInr(summary.ageing0to15)}">₹0</strong>
+                                </div>
+                                <div class="ks-progress-track"><div class="ks-progress-fill" style="width:45%;"></div></div>
+                            </div>
+                            <div>
+                                <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
+                                    <span>16 – 30 Days</span>
+                                    <strong class="font-mono" th:text="${@currencyFormatter.formatInr(summary.ageing16to30)}">₹0</strong>
+                                </div>
+                                <div class="ks-progress-track"><div class="ks-progress-fill" style="width:65%;background:#D97706;"></div></div>
+                            </div>
+                            <div>
+                                <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
+                                    <span>30+ Days Overdue</span>
+                                    <strong class="font-mono" th:text="${@currencyFormatter.formatInr(summary.ageing30Plus)}">₹0</strong>
+                                </div>
+                                <div class="ks-progress-track"><div class="ks-progress-fill" style="width:80%;background:#DC2626;"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ks-card">
+                        <h3 style="margin:0 0 12px;font-size:17px;">Saved Financial Report Snapshots</h3>
+                        <div class="ks-table-wrap">
+                            <table class="ks-table" style="font-size:12.5px;">
+                                <thead><tr><th>Generated</th><th>Income</th><th>Expense</th><th>Net Profit</th><th>Pending</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="rep : ${financialReports}">
+                                        <td class="font-mono" th:text="${#temporals.format(rep.generatedAt, 'yyyy-MM-dd HH:mm')}"></td>
+                                        <td class="font-mono" th:text="${@currencyFormatter.formatInr(rep.totalIncome)}"></td>
+                                        <td class="font-mono" th:text="${@currencyFormatter.formatInr(rep.totalExpense)}"></td>
+                                        <td class="font-mono" style="font-weight:700;color:#0B4628;" th:text="${@currencyFormatter.formatInr(rep.netProfit)}"></td>
+                                        <td class="font-mono" th:text="${@currencyFormatter.formatInr(rep.pendingPayments)}"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Overdue Payment Recovery -->
+                <div class="ks-card">
+                    <h3 style="margin:0 0 12px;font-size:17px;">Overdue Customer Payments &amp; WhatsApp Reminders</h3>
+                    <div th:if="${#lists.isEmpty(summary.overdueEntries)}" class="ks-alert ks-alert-success">All receivables are settled!</div>
+                    <div style="display:grid;gap:10px;">
+                        <div th:each="item : ${summary.overdueEntries}" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:14px;border:1px solid #E5EAE2;border-radius:12px;">
+                            <div>
+                                <strong th:text="${item.customerName}">Customer</strong>
+                                <span style="font-size:12.5px;color:#B45309;" th:text="${' · ' + item.daysOverdue + ' days overdue'}"></span>
+                                <div style="font-size:12.5px;color:#55635B;" th:text="${item.description}">Desc</div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <strong class="font-mono" th:text="${@currencyFormatter.formatInr(item.amount)}">₹0</strong>
+                                <button type="button" class="ks-btn ks-btn-primary ks-btn-sm"
+                                        th:attr="onclick='draftPaymentReminder(\'' + ${#strings.escapeJavaScript(item.customerName)} + '\', ' + ${item.amount} + ', ' + ${item.daysOverdue} + ')'">Draft Reminder</button>
+                                <button type="button" class="ks-btn ks-btn-outline ks-btn-sm"
+                                        th:attr="onclick='markOverduePaid(' + ${item.id} + ')'">Mark Received</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="reminderBox" style="display:none;margin-top:16px;padding:16px;background:#F4F8F2;border:1px solid #1E7A45;border-radius:12px;">
+                        <strong style="font-size:13px;color:#0B4628;">Review &amp; Approve Payment Reminder</strong>
+                        <textarea id="reminderMessageText" rows="3" class="ks-textarea" style="margin:8px 0;"></textarea>
+                        <div style="display:flex;justify-content:flex-end;gap:10px;">
+                            <a id="whatsappLink" href="#" target="_blank" rel="noreferrer" class="ks-btn ks-btn-primary ks-btn-sm">Send via WhatsApp →</a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. READINESS & FAIRNESS -->
+            <section th:if="${activeTab == 'readiness'}" style="display:grid;gap:20px;">
+                <div class="ks-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;padding-bottom:16px;border-bottom:1px solid #E5EAE2;">
+                        <div>
+                            <h2 style="margin:0;font-size:20px;">Transparent Loan Readiness &amp; Fairness Monitor</h2>
+                            <p style="margin:4px 0 0;font-size:12.5px;color:#55635B;">Informational preparation indicator only — not an official bank loan approval or credit bureau score.</p>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <button type="button" onclick="saveReadinessSnapshot()" class="ks-btn ks-btn-primary ks-btn-sm">Save Assessment to MySQL</button>
+                            <div style="padding:10px 18px;background:#EDF6EB;border:1px solid #BFE0C1;border-radius:12px;text-align:right;">
+                                <div style="font-size:12px;color:#0B4628;font-weight:600;" th:text="${readiness.tier}">Tier</div>
+                                <div class="font-mono" style="font-size:26px;font-weight:700;color:#0B4628;" th:text="${readiness.score + '%'}">0%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:grid;gap:12px;margin-top:16px;">
+                        <div th:each="f : ${readiness.factors}" style="padding:14px;border:1px solid #E5EAE2;border-radius:12px;">
+                            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                                <strong th:text="${f.label}">Factor</strong>
+                                <span class="font-mono" style="font-weight:700;color:#0B4628;" th:text="${f.points + ' / ' + f.maxPoints + ' pts'}">0/25</span>
+                            </div>
+                            <div class="ks-progress-track" style="margin-bottom:6px;">
+                                <div class="ks-progress-fill" th:style="'width:' + ${(f.points * 100) / f.maxPoints} + '%;'"></div>
+                            </div>
+                            <div style="font-size:12.5px;color:#4E5E55;" th:text="${f.evidence}">Evidence</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Counterfactual Fairness Monitor -->
+                <div class="ks-card">
+                    <h3 style="margin:0 0 6px;font-size:18px;">Women Entrepreneur Fairness &amp; Transparency Monitor</h3>
+                    <p style="margin:0 0 14px;font-size:13px;color:#4E5E55;">Verify live that gender, social category, and location never change financial readiness scores.</p>
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                        <select id="simGender" class="ks-select" style="width:auto;">
+                            <option value="Male Entrepreneur">Male Entrepreneur</option>
+                            <option value="Woman Entrepreneur">Woman Entrepreneur</option>
+                            <option value="SHG Collective">SHG Collective</option>
+                        </select>
+                        <select id="simLocation" class="ks-select" style="width:auto;">
+                            <option value="Bengaluru Urban">Bengaluru Urban</option>
+                            <option value="Tumakuru Rural">Tumakuru Rural</option>
+                            <option value="Varanasi District">Varanasi District</option>
+                        </select>
+                        <button type="button" onclick="runFairnessCheck()" class="ks-btn ks-btn-primary ks-btn-sm">Run Counterfactual Test</button>
+                        <span id="fairnessResult" class="font-mono" style="font-size:13.5px;font-weight:700;color:#0B4628;"></span>
+                    </div>
+                </div>
+
+                <!-- Saved Readiness Assessment History -->
+                <div class="ks-card">
+                    <h3 style="margin:0 0 12px;font-size:17px;">Saved Loan Assessment History</h3>
+                    <div class="ks-table-wrap">
+                        <table class="ks-table">
+                            <thead><tr><th>Assessed At</th><th>Score</th><th>Tier</th><th>Explanation</th></tr></thead>
+                            <tbody>
+                                <tr th:each="a : ${assessments}">
+                                    <td class="font-mono" th:text="${#temporals.format(a.assessedAt, 'yyyy-MM-dd HH:mm')}"></td>
+                                    <td class="font-mono" style="font-weight:700;color:#0B4628;" th:text="${a.readinessScore + '%'}"></td>
+                                    <td th:text="${a.readinessTier}"></td>
+                                    <td style="font-size:12.5px;" th:text="${a.explanationText}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. GOVERNMENT SCHEMES -->
+            <section th:if="${activeTab == 'schemes'}" style="display:grid;gap:20px;">
+                <div class="ks-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <h2 style="margin:0;font-size:20px;">Government Scheme Discovery &amp; Matching</h2>
+                        <p style="margin:4px 0 0;font-size:13px;color:#4E5E55;">Verified rules engine + AI explanation backed by official government portals.</p>
+                    </div>
+                    <div style="display:flex;gap:10px;">
+                        <button type="button" onclick="runSchemeWatcher()" class="ks-btn ks-btn-outline ks-btn-sm">Run Scheme Change Watcher</button>
+                        <button type="button" onclick="evaluateSchemes()" class="ks-btn ks-btn-primary ks-btn-sm">Evaluate My Eligibility</button>
+                    </div>
+                </div>
+
+                <div class="ks-grid-2">
+                    <div th:each="scheme : ${schemes}" class="ks-card">
+                        <div style="display:flex;justify-content:space-between;font-size:12px;color:#55635B;margin-bottom:6px;">
+                            <strong style="color:#0B4628;" th:text="${scheme.watcherStatus}">Verified</strong>
+                            <span class="font-mono" th:text="${'Verified ' + scheme.lastVerifiedDate}">Date</span>
+                        </div>
+                        <h3 style="margin:0 0 6px;font-size:17px;" th:text="${scheme.name}">Name</h3>
+                        <p style="margin:0 0 10px;font-size:13px;color:#415047;" th:text="${scheme.purpose}">Purpose</p>
+                        <div style="font-size:12.5px;margin-bottom:10px;">
+                            <strong>Eligibility Rules:</strong> <span th:text="${scheme.eligibilityRules}"></span><br>
+                            <strong>Required Documents:</strong> <span th:text="${scheme.requiredDocs}"></span>
+                        </div>
+
+                        <div th:each="ev : ${evaluations}" th:if="${ev.scheme.id == scheme.id}" style="padding:12px;background:#F4F8F2;border:1px solid #DCE6D8;border-radius:10px;font-size:12.5px;margin-bottom:10px;">
+                            <strong style="color:#0B4628;" th:text="${'Fit: ' + ev.matchLevel}">Fit</strong>
+                            <p style="margin:4px 0;" th:text="${ev.whyQualifies}"></p>
+                            <div style="color:#92400E;"><strong>Unmet:</strong> <span th:text="${ev.unmetRequirements}"></span></div>
+                            <div><strong>Next Step:</strong> <span th:text="${ev.recommendedNextStep}"></span></div>
+                        </div>
+
+                        <a th:href="${scheme.officialSourceUrl}" target="_blank" rel="noreferrer" style="font-size:12.5px;font-weight:600;color:#0B4628;" th:text="${scheme.officialSourceName + ' ↗'}">Portal</a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. GAP-CLOSER AGENT & REJECTION RECOVERY -->
+            <section th:if="${activeTab == 'gap-closer'}" style="display:grid;gap:20px;">
+                <div class="ks-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:10px;">
+                        <div>
+                            <h2 style="margin:0 0 4px;font-size:20px;">Gap-Closer Agent &amp; Document Checklist</h2>
+                            <p style="margin:0;font-size:13.5px;color:#4E5E55;">
+                                Uploaded <strong th:text="${uploadedDocCount}">0</strong> of <strong th:text="${#lists.size(docs)}">5</strong> documents ·
+                                Duplicate Entries: <strong th:text="${duplicateCount}">0</strong> ·
+                                Unconfirmed OCR Rows: <strong th:text="${unconfirmedCount}">0</strong>
+                            </p>
+                        </div>
+                        <button type="button" onclick="runAndSaveGapAudit()" class="ks-btn ks-btn-primary ks-btn-sm">Run &amp; Save Gap Audit</button>
+                    </div>
+
+                    <div style="display:grid;gap:12px;">
+                        <div th:each="doc : ${docs}" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:14px;border:1px solid #DCE6D8;border-radius:12px;">
+                            <div>
+                                <strong th:text="${doc.name}">Doc</strong>
+                                <span style="font-size:12px;color:#55635B;" th:text="${' · ' + doc.requiredFor}"></span>
+                                <div style="font-size:12px;margin-top:4px;" th:text="${doc.fileName != null ? 'Uploaded: ' + doc.fileName : 'Missing — ' + doc.fixInstructions}"></div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <a th:if="${doc.storedPath != null}" th:href="@{'/api/files/documents/' + ${doc.id}}" target="_blank" rel="noreferrer" class="ks-btn ks-btn-outline ks-btn-sm">View File</a>
+                                <input type="file" th:id="'docFile-' + ${doc.id}" class="ks-input" style="width:210px;padding:6px;">
+                                <button type="button" th:attr="onclick='uploadChecklistDoc(' + ${doc.id} + ')'" class="ks-btn ks-btn-primary ks-btn-sm">Upload</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rejection Recovery Agent -->
+                <div class="ks-card">
+                    <h3 style="margin:0 0 6px;font-size:18px;">Loan Rejection &amp; Clarification Recovery Agent</h3>
+                    <p style="margin:0 0 12px;font-size:13px;color:#4E5E55;">Paste or upload a bank hold/rejection notice to get plain-language diagnosis saved to MySQL.</p>
+                    <div id="recoveryErrorBanner" class="ks-alert ks-alert-error" style="display:none;"></div>
+                    <textarea id="rejectionText" rows="4" class="ks-textarea" placeholder="Paste bank rejection or hold letter text here..."></textarea>
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;">
+                        <input type="file" id="rejectionImageInput" accept=".jpg,.jpeg,.png,.webp,image/*" class="ks-input" style="width:auto;">
+                        <button type="button" id="rejectionAnalyzeBtn" onclick="analyzeRejectionNotice()" class="ks-btn ks-btn-primary">Diagnose &amp; Build Recovery Plan</button>
+                    </div>
+                    <div id="recoveryOutput" style="display:none;margin-top:16px;padding:16px;background:#F4F8F2;border:1px solid #1E7A45;border-radius:12px;"></div>
+                </div>
+
+                <!-- Gap-Closer Report History -->
+                <div class="ks-card">
+                    <h3 style="margin:0 0 12px;font-size:17px;">Saved Gap-Closer &amp; Recovery Reports</h3>
+                    <div th:if="${#lists.isEmpty(gapReports)}" style="font-size:13px;color:#55635B;">No gap audits saved yet. Click "Run &amp; Save Gap Audit" above.</div>
+                    <div th:if="${!#lists.isEmpty(gapReports)}" class="ks-table-wrap">
+                        <table class="ks-table">
+                            <thead><tr><th>Created</th><th>Report Type</th><th>Missing Docs</th><th>Duplicates</th><th>Unconfirmed</th></tr></thead>
+                            <tbody>
+                                <tr th:each="gr : ${gapReports}">
+                                    <td class="font-mono" th:text="${#temporals.format(gr.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+                                    <td style="font-weight:600;" th:text="${gr.reportType}"></td>
+                                    <td class="font-mono" th:text="${gr.missingDocsCount}"></td>
+                                    <td class="font-mono" th:text="${gr.duplicateTxCount}"></td>
+                                    <td class="font-mono" th:text="${gr.unconfirmedTxCount}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- DIGITAL FINANCIAL LEDGER -->
+            <section th:if="${activeTab == 'ledger'}" style="display:grid;gap:20px;">
+                <!-- Search & Filter Bar -->
+                <div class="ks-card">
+                    <h2 style="margin:0 0 12px;font-size:20px;">Digital Financial Ledger</h2>
+                    <form method="get" th:action="@{/dashboard}" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;align-items:end;">
+                        <input type="hidden" name="tab" value="ledger">
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Search Description / Customer / Bill #</label>
+                            <input type="text" name="keyword" th:value="${filterKeyword}" class="ks-input" placeholder="Search customer, item, or bill...">
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Category</label>
+                            <select name="category" class="ks-select">
+                                <option value="ALL" th:selected="${filterCategory == 'ALL'}">All Categories</option>
+                                <option value="INCOME" th:selected="${filterCategory == 'INCOME'}">Income</option>
+                                <option value="EXPENSE" th:selected="${filterCategory == 'EXPENSE'}">Expense</option>
+                                <option value="PENDING" th:selected="${filterCategory == 'PENDING'}">Pending Dues</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Payment Status</label>
+                            <select name="paymentStatus" class="ks-select">
+                                <option value="ALL" th:selected="${filterPaymentStatus == 'ALL'}">All Statuses</option>
+                                <option value="PAID" th:selected="${filterPaymentStatus == 'PAID'}">Paid</option>
+                                <option value="UNPAID" th:selected="${filterPaymentStatus == 'UNPAID'}">Unpaid</option>
+                                <option value="PARTIAL" th:selected="${filterPaymentStatus == 'PARTIAL'}">Partial</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Sort by Date</label>
+                            <select name="sort" class="ks-select">
+                                <option value="DESC" th:selected="${filterSort == 'DESC'}">Newest First</option>
+                                <option value="ASC" th:selected="${filterSort == 'ASC'}">Oldest First</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="ks-btn ks-btn-primary">Apply Filter</button>
+                    </form>
+                </div>
+
+                <!-- Manual Add Transaction Form -->
+                <div class="ks-card">
+                    <h3 style="margin:0 0 12px;font-size:17px;">Add Transaction Manually</h3>
+                    <form onsubmit="return addManualLedgerEntry(event);" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end;">
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Bill #</label>
+                            <input type="text" id="addEntryBillNo" class="ks-input" placeholder="BILL-140">
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Date</label>
+                            <input type="date" id="addEntryDate" required class="ks-input" value="2026-12-11">
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Description</label>
+                            <input type="text" id="addEntryDesc" required class="ks-input" placeholder="e.g. Saree stitching">
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Customer / Party</label>
+                            <input type="text" id="addEntryCust" required class="ks-input" placeholder="e.g. Kavya">
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Category</label>
+                            <select id="addEntryCat" class="ks-select">
+                                <option value="INCOME">Income</option>
+                                <option value="EXPENSE">Expense</option>
+                                <option value="PENDING">Pending Due</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Amount (₹)</label>
+                            <input type="number" id="addEntryAmt" required min="1" step="0.01" class="ks-input" placeholder="2500">
+                        </div>
+                        <button type="submit" class="ks-btn ks-btn-primary">Add Entry</button>
+                    </form>
+                </div>
+
+                <!-- Filtered Stored Ledger Table -->
+                <div class="ks-card">
+                    <h3 style="margin:0 0 12px;font-size:17px;">Stored Ledger Records (<span th:text="${#lists.size(filteredLedger)}">0</span> shown)</h3>
+                    <div class="ks-table-wrap">
+                        <table class="ks-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Bill #</th>
+                                    <th>Description &amp; Customer</th>
+                                    <th>Category</th>
+                                    <th>Status</th>
+                                    <th>Source</th>
+                                    <th style="text-align:right;">Net Amount</th>
+                                    <th style="text-align:right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="entry : ${filteredLedger}">
+                                    <td class="font-mono" th:text="${entry.entryDate}">2026-11-10</td>
+                                    <td class="font-mono" th:text="${entry.billNumber != null ? entry.billNumber : '—'}">—</td>
+                                    <td>
+                                        <div style="font-weight:600;" th:text="${entry.description}">Desc</div>
+                                        <div style="font-size:12px;color:#55635B;" th:text="${entry.customerName + ' · ' + entry.provenance.displayLabel}">Customer</div>
+                                    </td>
+                                    <td><strong th:text="${entry.category.name()}">INCOME</strong></td>
+                                    <td>
+                                        <span style="padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;"
+                                              th:styleappend="${entry.paymentStatus.name() == 'PAID'} ? 'background:#EDF6EB;color:#166534;' : 'background:#FFFBEB;color:#92400E;'"
+                                              th:text="${entry.paymentStatus.name()}">PAID</span>
+                                    </td>
+                                    <td style="font-size:12px;" th:text="${entry.sourceType.name()}">MANUAL</td>
+                                    <td class="font-mono" style="text-align:right;font-weight:700;" th:text="${@currencyFormatter.formatInr(entry.netAmount)}">₹0</td>
+                                    <td style="text-align:right;white-space:nowrap;">
+                                        <button type="button" class="ks-btn ks-btn-outline ks-btn-sm"
+                                                th:attr="onclick='openLedgerDetailModal(' + ${entry.id} + ')'">View</button>
+                                        <button type="button" class="ks-btn ks-btn-outline ks-btn-sm"
+                                                th:attr="onclick='openEditLedgerModal(' + ${entry.id} + ')'">Edit</button>
+                                        <button th:if="${entry.category.name() == 'PENDING' and !entry.paid}" type="button" class="ks-btn ks-btn-primary ks-btn-sm"
+                                                th:attr="onclick='markOverduePaid(' + ${entry.id} + ')'">Mark Paid</button>
+                                        <button type="button" class="ks-btn ks-btn-outline ks-btn-sm" style="color:#991B1B;"
+                                                th:attr="onclick='deleteLedgerEntry(' + ${entry.id} + ')'">Delete</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- LOAN APPLICATION PACK (PDF DOWNLOAD) -->
+            <section th:if="${activeTab == 'loan-pack'}" style="display:grid;gap:20px;">
+                <div class="ks-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+                    <div>
+                        <h2 style="margin:0;font-size:20px;">Loan Application Pack &amp; PDF Generator</h2>
+                        <p style="margin:4px 0 0;font-size:13px;color:#4E5E55;">Review your provenance-verified dossier, check approval, and download the OpenPDF bank report.</p>
+                    </div>
+                    <a th:href="@{/api/loan-pack/pdf}" id="downloadPdfBtn" class="ks-btn ks-btn-primary">Download Bank-Ready PDF</a>
+                </div>
+
+                <label style="display:flex;align-items:center;gap:10px;padding:14px;background:#EDF6EB;border:1px solid #BFE0C1;border-radius:12px;cursor:pointer;">
+                    <input type="checkbox" id="approvePackCheckbox" th:checked="${loanApp.fileApproved}" onchange="toggleFileApproval(this.checked)">
+                    <span style="font-size:13.5px;"><strong>Entrepreneur Approval Gate:</strong> I confirm all financial totals, provenance tags, and checklist documents below are accurate for lender review.</span>
+                </label>
+
+                <div class="ks-card">
+                    <h3 style="margin:0 0 8px;font-size:18px;" th:text="${profile.businessName + ' — Loan Dossier Preview'}">Preview</h3>
+                    <p style="font-size:13.5px;color:#4E5E55;" th:text="${'Proprietor: ' + profile.ownerName + ' · Requested: ' + @currencyFormatter.formatInr(profile.requestedAmount) + ' · Readiness: ' + readiness.score + '% (' + readiness.tier + ')'}"></p>
+                    <div class="ks-table-wrap" style="margin-top:14px;">
+                        <table class="ks-table">
+                            <thead><tr><th>Date</th><th>Particulars</th><th>Category</th><th>Provenance</th><th style="text-align:right;">Amount</th></tr></thead>
+                            <tbody>
+                                <tr th:each="entry : ${ledger}">
+                                    <td class="font-mono" th:text="${entry.entryDate}"></td>
+                                    <td th:text="${entry.description}"></td>
+                                    <td th:text="${entry.category}"></td>
+                                    <td th:text="${entry.provenance.displayLabel}"></td>
+                                    <td class="font-mono" style="text-align:right;font-weight:700;" th:text="${@currencyFormatter.formatInr(entry.netAmount)}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Transaction Detail & Edit Modal -->
+    <div id="ledgerModalBackdrop" style="display:none;position:fixed;inset:0;background:rgba(15,25,20,0.5);z-index:80;align-items:center;justify-content:center;padding:20px;">
+        <div class="ks-card" style="width:100%;max-width:520px;max-height:90vh;overflow-y:auto;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <h3 id="ledgerModalTitle" style="margin:0;font-size:18px;">Transaction Details</h3>
+                <button type="button" onclick="closeLedgerModal()" class="ks-btn ks-btn-outline ks-btn-sm">Close</button>
+            </div>
+            <div id="ledgerModalBody"></div>
+        </div>
+    </div>
+
+    <script th:src="@{/js/khata-dashboard.js}"></script>
+</body>
+</html>

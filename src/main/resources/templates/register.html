@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register Business — Khata-Sahayak</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/khata.css}">
+</head>
+<body style="min-height:100vh;display:flex;flex-direction:column;">
+    <header class="ks-navbar">
+        <div class="ks-nav-inner">
+            <a th:href="@{/}" class="ks-brand"><span class="ks-brand-title">Khata-Sahayak</span></a>
+            <a th:href="@{/login}" class="ks-btn ks-btn-outline ks-btn-sm">Sign In</a>
+        </div>
+    </header>
+
+    <main style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px;">
+        <div class="ks-card" style="width:100%;max-width:620px;">
+            <h1 style="margin:0 0 6px;font-size:22px;">Create Entrepreneur Account</h1>
+            <p style="margin:0 0 20px;font-size:13.5px;color:#55635B;">Register your micro-enterprise to digitize khata records and prepare bank-ready loan packs.</p>
+
+            <div th:if="${errorMessage}" class="ks-alert ks-alert-error" th:text="${errorMessage}"></div>
+
+            <form method="post" th:action="@{/register}" th:object="${registerRequest}" style="display:grid;gap:14px;">
+                <div class="ks-grid-2">
+                    <div>
+                        <label style="display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;">Full Name</label>
+                        <input type="text" th:field="*{fullName}" required class="ks-input" placeholder="e.g. Lakshmi Devi">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;">Preferred Language</label>
+                        <select th:field="*{preferredLanguage}" class="ks-select">
+                            <option value="en">English (EN)</option>
+                            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                            <option value="hi">हिन्दी (Hindi)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="ks-grid-2">
+                    <div>
+                        <label style="display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;">Email Address</label>
+                        <input type="email" th:field="*{email}" required class="ks-input">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;">Password (min 6 chars)</label>
+                        <input type="password" th:field="*{password}" required minlength="6" class="ks-input">
+                    </div>
+                </div>
+
+                <div class="ks-grid-2">
+                    <div>
+                        <label style="display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;">Business Name</label>
+                        <input type="text" th:field="*{businessName}" required class="ks-input" placeholder="e.g. Lakshmi Tailoring">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;">Business Category</label>
+                        <input type="text" th:field="*{businessType}" required class="ks-input" placeholder="e.g. Tailoring / Dairy / Kirana">
+                    </div>
+                </div>
+
+                <div class="ks-grid-2">
+                    <div>
+                        <label style="display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;">Location (City / District)</label>
+                        <input type="text" th:field="*{location}" required class="ks-input" placeholder="e.g. Tumakuru, Karnataka">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;">Loan Needed (₹)</label>
+                        <input type="number" th:field="*{requestedAmount}" required min="10000" step="5000" class="ks-input">
+                    </div>
+                </div>
+
+                <label style="display:flex;align-items:flex-start;gap:10px;padding:12px;background:#F4F8F2;border:1px solid #DCE6D8;border-radius:10px;font-size:12.5px;">
+                    <input type="checkbox" th:field="*{consentGiven}" required style="margin-top:3px;">
+                    <span><strong>Explicit Consent:</strong> I authorize Khata-Sahayak to process my uploaded khata records and voice entries solely to prepare my financial dossier.</span>
+                </label>
+
+                <button type="submit" class="ks-btn ks-btn-primary" style="width:100%;">Register & Continue</button>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

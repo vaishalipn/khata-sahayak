@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khata-Sahayak — AI Credit Assistant for Small Businesses</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/khata.css}">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <header class="ks-navbar">
+        <div class="ks-nav-inner">
+            <a th:href="@{/}" class="ks-brand">
+                <svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+                    <path d="M6 12C12 10 19 11 24 14C29 11 36 10 42 12V36C36 34 29 35 24 38C19 35 12 34 6 36V12Z" fill="#0B4628"/>
+                    <path d="M9 14.5C14 13 19.5 13.8 23.5 16.5V35C19.5 32.5 14 31.8 9 33V14.5Z" fill="#FFFFFF"/>
+                    <path d="M39 14.5C34 13 28.5 13.8 24.5 16.5V35C28.5 32.5 34 31.8 39 33V14.5Z" fill="#FFFFFF"/>
+                    <path d="M12 19H20M12 23.5H20M12 28H18M28 19H36M28 23.5H36M28 28H34" stroke="#166534" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                <div>
+                    <span class="ks-brand-title">Khata-Sahayak</span>
+                    <span class="ks-brand-sub">AI Credit Assistant for Small Businesses</span>
+                </div>
+            </a>
+
+            <nav class="ks-nav-links">
+                <a th:href="@{/}" class="ks-nav-link active">Home</a>
+                <a href="#features" class="ks-nav-link">Features</a>
+                <a href="#schemes" class="ks-nav-link">Schemes</a>
+                <a href="#how-it-works" class="ks-nav-link">How it Works</a>
+                <a href="#about" class="ks-nav-link">About</a>
+            </nav>
+
+            <div style="display:flex;align-items:center;gap:10px;">
+                <form method="get" th:action="@{/}" style="margin:0;">
+                    <select name="lang" onchange="this.form.submit()" class="ks-select" style="width:auto;padding:7px 12px;font-size:13px;font-weight:600;">
+                        <option value="en" th:selected="${lang == 'en'}">EN</option>
+                        <option value="kn" th:selected="${lang == 'kn'}">KN</option>
+                        <option value="hi" th:selected="${lang == 'hi'}">HI</option>
+                    </select>
+                </form>
+
+                <a sec:authorize="isAnonymous()" th:href="@{/login}" class="ks-btn ks-btn-primary ks-btn-sm">Login</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/dashboard}" class="ks-btn ks-btn-primary ks-btn-sm">Open Dashboard</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section style="padding: 44px 0 24px; background: radial-gradient(circle at 80% 30%, rgba(216,236,209,0.45) 0%, rgba(246,248,244,0) 60%);">
+        <div class="ks-container">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:36px;align-items:center;">
+                <div>
+                    <h1 th:if="${lang == 'kn'}" style="font-size:clamp(2rem,3.8vw,3.15rem);line-height:1.15;margin:0 0 18px;font-weight:800;">
+                        ಕೈಬರಹದ ಖಾತಾ ಪುಸ್ತಕದಿಂದ <span style="color:#0B4628;border-bottom:4px solid #58A866;">ಸಾಲಕ್ಕೆ-ಸಿದ್ಧ</span> ದಾಖಲೆಗಳವರೆಗೆ
+                    </h1>
+                    <h1 th:if="${lang == 'hi'}" style="font-size:clamp(2rem,3.8vw,3.15rem);line-height:1.15;margin:0 0 18px;font-weight:800;">
+                        हस्तलिखित खाता से <span style="color:#0B4628;border-bottom:4px solid #58A866;">लोन-तैयार</span> दस्तावेज़ों तक
+                    </h1>
+                    <h1 th:if="${lang != 'kn' and lang != 'hi'}" style="font-size:clamp(2rem,3.8vw,3.15rem);line-height:1.12;margin:0 0 18px;font-weight:800;">
+                        From Handwritten Khata to <span style="color:#0B4628;border-bottom:4px solid #58A866;">Loan-Ready</span> Documents
+                    </h1>
+
+                    <p style="font-size:17px;line-height:1.6;color:#35443C;max-width:540px;margin:0 0 24px;">
+                        An agentic AI assistant that digitizes your business records, analyses finances, finds the right government schemes and helps you prepare complete loan applications.
+                    </p>
+
+                    <div style="display:flex;flex-wrap:wrap;gap:12px;">
+                        <a th:href="@{/dashboard}" class="ks-btn ks-btn-primary">Get Started →</a>
+                        <a href="#how-it-works" class="ks-btn ks-btn-outline">See How it Works</a>
+                    </div>
+                </div>
+
+                <!-- Bespoke Khata-to-Laptop Illustration -->
+                <div style="text-align:center;">
+                    <svg viewBox="0 0 640 380" style="width:100%;max-width:560px;height:auto;" role="img" aria-label="Handwritten Khata converting into Loan Readiness Dashboard">
+                        <path d="M52,195 C38,110 120,45 235,58 C345,70 430,22 525,58 C608,88 632,185 596,268 C562,345 452,372 325,358 C185,342 66,288 52,195 Z" fill="#DFF0D8"/>
+                        <g transform="translate(22, 118) rotate(-6)">
+                            <rect x="0" y="0" width="225" height="190" rx="10" fill="#D8BA92"/>
+                            <rect x="7" y="7" width="211" height="174" rx="6" fill="#FBF6EA" stroke="#DCC9AD"/>
+                            <text x="112" y="34" text-anchor="middle" fill="#4F3C29" font-size="20" font-weight="700" font-family="Georgia, serif">Khata</text>
+                            <line x1="20" y1="45" x2="206" y2="45" stroke="#B79A77" stroke-width="1.3"/>
+                            <text x="28" y="64" fill="#5A4735" font-size="12" font-weight="600">Date</text>
+                            <text x="82" y="64" fill="#5A4735" font-size="12" font-weight="600">Details</text>
+                            <text x="152" y="64" fill="#5A4735" font-size="12" font-weight="600">Amount</text>
+                            <g fill="#463728" font-size="13" font-style="italic">
+                                <text x="26" y="94">12/09</text><text x="82" y="94">Sales</text><text x="155" y="94">5,000</text>
+                                <text x="26" y="124">14/09</text><text x="80" y="124">Material</text><text x="155" y="124">2,000</text>
+                                <text x="26" y="154">16/09</text><text x="82" y="154">Sales</text><text x="155" y="154">4,500</text>
+                            </g>
+                        </g>
+                        <path d="M190,82 C218,52 260,52 288,78" fill="none" stroke="#1E6B3A" stroke-width="3.2" stroke-linecap="round"/>
+                        <polyline points="278,80 290,80 288,68" fill="none" stroke="#1E6B3A" stroke-width="3.2" stroke-linecap="round"/>
+                        <g transform="translate(274, 72) rotate(2.5)">
+                            <rect x="22" y="0" width="286" height="196" rx="12" fill="#18201C"/>
+                            <rect x="31" y="9" width="268" height="175" rx="6" fill="#F8FAF7"/>
+                            <rect x="31" y="9" width="268" height="28" rx="6" fill="#FFFFFF"/>
+                            <text x="48" y="27" fill="#14221B" font-size="11" font-weight="700">Khata-Sahayak</text>
+                            <rect x="41" y="47" width="122" height="126" rx="6" fill="#FFFFFF" stroke="#E4EAE1"/>
+                            <rect x="65" y="97" width="10" height="23" fill="#77B983"/>
+                            <rect x="81" y="88" width="10" height="32" fill="#469658"/>
+                            <rect x="97" y="82" width="10" height="38" fill="#2E8547"/>
+                            <rect x="113" y="64" width="10" height="56" fill="#196A36"/>
+                            <rect x="129" y="57" width="10" height="63" fill="#0B4628"/>
+                            <rect x="171" y="47" width="118" height="126" rx="6" fill="#FFFFFF" stroke="#E4EAE1"/>
+                            <text x="230" y="63" text-anchor="middle" fill="#1D2C24" font-size="9" font-weight="700">Loan Readiness</text>
+                            <circle cx="230" cy="96" r="25" fill="none" stroke="#1E7A45" stroke-width="6"/>
+                            <text x="230" y="100" text-anchor="middle" fill="#14221B" font-size="13" font-weight="700">83%</text>
+                            <text x="184" y="140" fill="#166534" font-size="8" font-weight="600">✓ Records Digitized</text>
+                            <text x="184" y="153" fill="#166534" font-size="8" font-weight="600">✓ Eligibility Checked</text>
+                            <text x="184" y="166" fill="#166534" font-size="8" font-weight="600">✓ Documents Ready</text>
+                            <polygon points="18,196 312,196 346,238 -16,238" fill="#CFD5D0"/>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Key Features 4x2 Grid -->
+            <div id="features" style="margin-top:44px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+                    <h2 style="font-size:26px;margin:0;border-bottom:3px solid #7DC085;padding-bottom:4px;">Key Features</h2>
+                    <a th:href="@{/dashboard}" style="font-size:14px;font-weight:600;color:#0B4628;text-decoration:none;">Open All Modules →</a>
+                </div>
+                <div class="ks-grid-4">
+                    <a th:href="@{/dashboard(tab='khata')}" class="ks-card" style="text-decoration:none;color:inherit;display:block;">
+                        <h3 style="margin:0 0 6px;font-size:15.5px;color:#0B4628;">Smart Khata Digitisation</h3>
+                        <p style="margin:0;font-size:13px;color:#4E5E55;line-height:1.5;">Upload handwritten ledgers & bills; extract structured MySQL records via Gemini Vision OCR.</p>
+                    </a>
+                    <a th:href="@{/dashboard(tab='voice')}" class="ks-card" style="text-decoration:none;color:inherit;display:block;">
+                        <h3 style="margin:0 0 6px;font-size:15.5px;color:#0B4628;">Voice Business Assistant</h3>
+                        <p style="margin:0;font-size:13px;color:#4E5E55;line-height:1.5;">Speak or chat in Kannada, Hindi, or English with speech-to-text & read-aloud support.</p>
+                    </a>
+                    <a th:href="@{/dashboard(tab='analysis')}" class="ks-card" style="text-decoration:none;color:inherit;display:block;">
+                        <h3 style="margin:0 0 6px;font-size:15.5px;color:#0B4628;">Financial Analysis</h3>
+                        <p style="margin:0;font-size:13px;color:#4E5E55;line-height:1.5;">Monthly income, expense trends, profit/cash flow, and receivables ageing charts.</p>
+                    </a>
+                    <a th:href="@{/dashboard(tab='analysis')}" class="ks-card" style="text-decoration:none;color:inherit;display:block;">
+                        <h3 style="margin:0 0 6px;font-size:15.5px;color:#0B4628;">Overdue Payment Recovery</h3>
+                        <p style="margin:0;font-size:13px;color:#4E5E55;line-height:1.5;">Detect pending customer dues and send polite multilingual WhatsApp reminders.</p>
+                    </a>
+                    <a th:href="@{/dashboard(tab='readiness')}" class="ks-card" style="text-decoration:none;color:inherit;display:block;">
+                        <h3 style="margin:0 0 6px;font-size:15.5px;color:#0B4628;">Loan Readiness Assessment</h3>
+                        <p style="margin:0;font-size:13px;color:#4E5E55;line-height:1.5;">Transparent preparation score with demographic-blind counterfactual fairness testing.</p>
+                    </a>
+                    <a th:href="@{/dashboard(tab='schemes')}" class="ks-card" style="text-decoration:none;color:inherit;display:block;">
+                        <h3 style="margin:0 0 6px;font-size:15.5px;color:#0B4628;">Government Scheme Matching</h3>
+                        <p style="margin:0;font-size:13px;color:#4E5E55;line-height:1.5;">Match PMMY MUDRA, PMEGP, Stand-Up India & CGTMSE with verified official sources.</p>
+                    </a>
+                    <a th:href="@{/dashboard(tab='gap-closer')}" class="ks-card" style="text-decoration:none;color:inherit;display:block;">
+                        <h3 style="margin:0 0 6px;font-size:15.5px;color:#0B4628;">Application Gap-Closer</h3>
+                        <p style="margin:0;font-size:13px;color:#4E5E55;line-height:1.5;">Detect missing documents, duplicates, and unconfirmed rows before applying.</p>
+                    </a>
+                    <a th:href="@{/dashboard(tab='loan-pack')}" class="ks-card" style="text-decoration:none;color:inherit;display:block;">
+                        <h3 style="margin:0 0 6px;font-size:15.5px;color:#0B4628;">Loan Application PDF Pack</h3>
+                        <p style="margin:0;font-size:13px;color:#4E5E55;line-height:1.5;">Download a bank-ready OpenPDF dossier with provenance labels & rejection recovery.</p>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Rolling Hills Divider -->
+    <svg viewBox="0 0 1440 72" style="width:100%;display:block;height:52px;" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,48 C280,82 540,12 880,38 C1160,58 1320,24 1440,36 L1440,72 L0,72 Z" fill="#BFE0C1" opacity="0.7"/>
+        <path d="M0,58 C340,22 680,74 1040,38 C1220,20 1350,42 1440,52 L1440,72 L0,72 Z" fill="#0B4628"/>
+    </svg>
+
+    <!-- How It Works -->
+    <section id="how-it-works" style="background:#0B4628;color:#FFFFFF;padding:52px 0;">
+        <div class="ks-container">
+            <h2 style="margin:0 0 8px;font-size:28px;">From Ledger to Loan-Ready</h2>
+            <p style="color:#D4E7D7;margin:0 0 28px;max-width:640px;font-size:15px;">
+                Built with Spring Boot, MySQL, Thymeleaf, and Google Gemini AI—preserving every transaction's source provenance.
+            </p>
+            <div class="ks-grid-4">
+                <div style="background:#115432;border:1px solid #246E48;border-radius:14px;padding:18px;">
+                    <span class="font-mono" style="font-size:12px;color:#9ED9AE;">Step 01</span>
+                    <h3 style="margin:6px 0;font-size:16px;">Handwritten Records</h3>
+                    <p style="margin:0;font-size:13px;color:#D7EAD9;">Snap khata photos or speak in Kannada, Hindi, or English.</p>
+                </div>
+                <div style="background:#115432;border:1px solid #246E48;border-radius:14px;padding:18px;">
+                    <span class="font-mono" style="font-size:12px;color:#9ED9AE;">Step 02</span>
+                    <h3 style="margin:6px 0;font-size:16px;">Verified MySQL Ledger</h3>
+                    <p style="margin:0;font-size:13px;color:#D7EAD9;">Review extracted dates, customer names, and amounts before saving.</p>
+                </div>
+                <div style="background:#115432;border:1px solid #246E48;border-radius:14px;padding:18px;">
+                    <span class="font-mono" style="font-size:12px;color:#9ED9AE;">Step 03</span>
+                    <h3 style="margin:6px 0;font-size:16px;">Schemes & Gap Closure</h3>
+                    <p style="margin:0;font-size:13px;color:#D7EAD9;">Match verified schemes and upload missing KYC or Udyam files.</p>
+                </div>
+                <div style="background:#115432;border:1px solid #246E48;border-radius:14px;padding:18px;">
+                    <span class="font-mono" style="font-size:12px;color:#9ED9AE;">Step 04</span>
+                    <h3 style="margin:6px 0;font-size:16px;">Bank-Ready PDF Pack</h3>
+                    <p style="margin:0;font-size:13px;color:#D7EAD9;">Generate an OpenPDF dossier or analyze bank hold letters.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Verified Government Schemes -->
+    <section id="schemes" style="background:#FFFFFF;padding:52px 0;border-bottom:1px solid #E5EAE2;">
+        <div class="ks-container">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:24px;">
+                <div>
+                    <h2 style="margin:0 0 6px;font-size:26px;">Verified Government Credit Schemes</h2>
+                    <p style="margin:0;color:#4E5E55;font-size:14.5px;">Official schemes loaded directly from MySQL and evaluated against your enterprise profile.</p>
+                </div>
+                <a th:href="@{/dashboard(tab='schemes')}" class="ks-btn ks-btn-primary ks-btn-sm">Check My Eligibility →</a>
+            </div>
+            <div class="ks-grid-2">
+                <div th:each="scheme : ${schemes}" class="ks-card" style="background:#FAFBF8;">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;color:#55635B;margin-bottom:6px;">
+                        <strong style="color:#0B4628;" th:text="${scheme.shortName}">PMMY</strong>
+                        <span class="font-mono" th:text="${scheme.maxLimitLabel}">Up to ₹10L</span>
+                    </div>
+                    <h3 style="margin:0 0 8px;font-size:17px;" th:text="${scheme.name}">Scheme Name</h3>
+                    <p style="margin:0 0 12px;font-size:13.5px;color:#415047;" th:text="${scheme.purpose}">Purpose</p>
+                    <div style="font-size:12.5px;color:#0B4628;font-weight:600;">
+                        Source: <a th:href="${scheme.officialSourceUrl}" target="_blank" rel="noreferrer" th:text="${scheme.officialSourceName}" style="color:#0B4628;">Portal</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer / About -->
+    <footer id="about" style="background:#F6F8F4;padding:32px 0;">
+        <div class="ks-container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div>
+                <strong style="font-size:15px;">Khata-Sahayak</strong>
+                <p style="margin:4px 0 0;font-size:12.5px;color:#55635B;">
+                    Preparation & readiness indicator only — not an official credit score or lending decision.
+                </p>
+            </div>
+            <div style="font-size:12.5px;color:#4E5E55;">
+                Java 17 · Spring Boot · Thymeleaf · MySQL · Google Gemini AI · OpenPDF
+            </div>
+        </div>
+    </footer>
+    <script>
+        document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
+            anchor.addEventListener('click', function (e) {
+                var id = this.getAttribute('href').slice(1);
+                var target = document.getElementById(id);
+                if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
